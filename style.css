@@ -2718,3 +2718,236 @@ a.board-row:focus-visible {
 .outage[hidden] {
 	display: none;
 }
+
+/* ---------- Community ---------- */
+
+#community {
+	max-width: 720px;
+	margin: 0 auto;
+}
+
+.community-pane[hidden],
+.community-login[hidden],
+.community-blocked[hidden],
+.community-form[hidden],
+.share-form[hidden] {
+	display: none;
+}
+
+.community-login .mini-btn {
+	margin-left: 0.4rem;
+	cursor: pointer;
+}
+
+.community-blocked {
+	color: #fca5a5;
+}
+
+.poll-list,
+.suggestion-list,
+.bounty-list {
+	list-style: none;
+}
+
+.poll,
+.suggestion,
+.bounty {
+	margin-bottom: 0.75rem;
+}
+
+.poll-question {
+	font-size: 1rem;
+	margin-bottom: 0.7rem;
+	overflow-wrap: anywhere;
+}
+
+.poll-option {
+	position: relative;
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+	width: 100%;
+	margin-bottom: 0.4rem;
+	padding: 0.55rem 0.75rem;
+	font: inherit;
+	font-size: 0.92rem;
+	text-align: left;
+	color: var(--text);
+	background: var(--dark);
+	border: 3px solid;
+	border-color: var(--bevel-lo) var(--bevel-hi) var(--bevel-hi) var(--bevel-lo);
+	cursor: pointer;
+	overflow: hidden;
+}
+
+.poll-option:disabled {
+	cursor: default;
+}
+
+.poll-option:not(:disabled):hover,
+.poll-option:not(:disabled):focus-visible {
+	border-color: var(--secondary);
+	outline: none;
+}
+
+.poll-option.is-mine {
+	border-color: var(--secondary);
+}
+
+.poll-bar {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: rgba(59, 130, 246, 0.28);
+	pointer-events: none;
+}
+
+.poll-option.is-mine .poll-bar {
+	background: rgba(251, 191, 36, 0.28);
+}
+
+.poll-text,
+.poll-count {
+	position: relative;
+	overflow-wrap: anywhere;
+}
+
+.poll-count {
+	flex: 0 0 auto;
+	color: var(--text-muted);
+	font-size: 0.82rem;
+}
+
+.poll-meta {
+	text-align: left;
+	margin-top: 0.3rem;
+}
+
+.community-form {
+	display: grid;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.community-form .account-msg,
+.share-form .account-msg {
+	margin-top: 0;
+}
+
+textarea.account-input {
+	resize: vertical;
+	font-size: 0.95rem;
+}
+
+.suggestion {
+	display: flex;
+	gap: 0.9rem;
+	align-items: flex-start;
+}
+
+.vote-btn {
+	flex: 0 0 auto;
+	min-width: 3.4rem;
+	min-height: 44px;
+	font-family: var(--display);
+	font-size: 0.85rem;
+	color: var(--text);
+	background: var(--dark-lighter);
+	border: 3px solid;
+	border-color: var(--bevel-hi) var(--bevel-lo) var(--bevel-lo) var(--bevel-hi);
+	cursor: pointer;
+}
+
+.vote-btn.is-on {
+	color: var(--dark);
+	background: var(--secondary);
+}
+
+.vote-btn:disabled {
+	cursor: default;
+	opacity: 0.85;
+}
+
+.suggestion-body {
+	flex: 1;
+	min-width: 0;
+}
+
+.suggestion-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	overflow-wrap: anywhere;
+}
+
+.suggestion-text,
+.bounty-reward {
+	margin-top: 0.35rem;
+	font-size: 0.92rem;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.bounty-reward {
+	color: var(--secondary);
+}
+
+.suggestion .board-note,
+.bounty .board-note {
+	text-align: left;
+	margin-top: 0.35rem;
+}
+
+.status-chip {
+	font-family: var(--display);
+	font-size: 0.68rem;
+	text-transform: uppercase;
+	padding: 0.15rem 0.45rem;
+	border: 2px solid var(--border-bright);
+	color: var(--text-muted);
+}
+
+.status-chip.is-planned {
+	color: var(--primary);
+	border-color: var(--primary);
+}
+
+.status-chip.is-done {
+	color: var(--success);
+	border-color: var(--success);
+}
+
+.status-chip.is-no {
+	color: #fca5a5;
+	border-color: #7f1d1d;
+}
+
+.bounty-target {
+	color: var(--secondary);
+	font-weight: 600;
+}
+
+.bounty.is-claimed {
+	opacity: 0.7;
+}
+
+.share-shot {
+	max-width: 640px;
+	margin: 1.5rem auto 0;
+}
+
+.share-form {
+	display: grid;
+	gap: 0.6rem;
+}
+
+.share-form .board-note {
+	text-align: left;
+	margin: 0;
+}
+
+#share-file {
+	color: var(--text-muted);
+	font-size: 0.9rem;
+	max-width: 100%;
+}

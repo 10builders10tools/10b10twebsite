@@ -886,6 +886,7 @@ const VIEW_TITLES = {
     gallery: 'Gallery',
     about: 'Statistics',
     leaderboard: 'Leaderboard',
+    community: 'Community',
     player: 'Player',
     donate: 'Support the Server'
 };
@@ -905,6 +906,7 @@ const ROUTES = {
     '/gallery': 'gallery',
     '/stats': 'about',
     '/leaderboard': 'leaderboard',
+    '/community': 'community',
     '/donate': 'donate'
 };
 // What search engines show for each screen
@@ -916,6 +918,7 @@ const VIEW_DESCRIPTIONS = {
     gallery: 'Screenshots from 10b10t, the Minecraft anarchy server.',
     about: '10b10t statistics: world size, unique players and uptime.',
     leaderboard: 'The 10b10t leaderboard: top playtime, player kills, mob kills and deaths.',
+    community: 'Polls, suggestions and bounties from the 10b10t community.',
     donate: 'Support 10b10t, the Minecraft anarchy server, and get cosmetic rewards.'
 };
 const VIEW_PATHS = Object.fromEntries(Object.entries(ROUTES).map(([path, view]) => [view, path]));
@@ -969,6 +972,7 @@ function showView(id) {
     // scrollHeight is 0 while a screen is hidden, so pin the chat once visible
     if (target === 'server') scrollChatToBottom();
     if (target === 'leaderboard') loadLeaderboard();
+    if (target === 'community' || target === 'gallery') loadCommunity();
 }
 
 // /player/Name: one player's page
@@ -1187,6 +1191,9 @@ function renderAccount() {
     const me = account.me;
     const btn = document.getElementById('account-btn');
     if (!btn) return;
+    // Votes and forms on the Community and Gallery screens depend on who is logged in
+    if (community.loaded && Boolean(me) !== community.loggedIn) loadCommunity();
+    community.loggedIn = Boolean(me);
     const unread = me ? (me.tickets || []).filter(t => t.unreadPlayer).length : 0;
 
     setHead(btn.querySelector('.mc-head'), me);
@@ -1752,6 +1759,198 @@ async function loadPlayer(name) {
     card.hidden = false;
 }
 
+// ---------- Community: polls, suggestions, bounties, screenshots ----------
+// Everyone can read; voting and posting need the website login (/support code).
+
+const community = { data: null, tab: 'polls', loaded: false };
+
+function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+}
+
+async function communityPost(url, body) {
+    try {
+        const { ok, data } = await accountApi(url, body);
+        if (!ok) return data.error || 'That didn\'t work. Try again in a minute.';
+        community.data = data;
+        renderCommunity();
+        return null;
+    } catch (e) {
+        return 'The website can\'t be reached right now. Try again in a minute.';
+    }
+}
+
+function renderPolls(list, d, canAct) {
+    list.textContent = '';
+    if (d.polls.length === 0) list.append(el('li', 'board-empty', 'No polls yet.'));
+    for (const p of d.polls) {
+        const li = el('li', 'mc-panel poll');
+        li.append(el('h3', 'poll-question', p.question));
+        for (const [i, o] of p.options.entries()) {
+            const pct = p.total ? Math.round(o.votes / p.total * 100) : 0;
+            const btn = el('button', p.myVote === i ? 'poll-option is-mine' : 'poll-option');
+            btn.type = 'button';
+            btn.disabled = !canAct || !p.open;
+            const bar = el('span', 'poll-bar');
+            bar.style.width = `${pct}%`;
+            btn.append(bar, el('span', 'poll-text', o.text), el('span', 'poll-count', `${pct}% (${o.votes})`));
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                const err = await communityPost(`/support/api/polls/${p.id}/vote`, { option: i });
+                if (err) { btn.disabled = false; li.querySelector('.poll-msg').textContent = err; }
+            });
+            li.append(btn);
+        }
+        li.append(el('p', 'board-note poll-meta', `${p.total} vote${p.total === 1 ? '' : 's'}${p.open ? '' : ' - closed'}${p.myVote !== null && p.open ? ' - click another answer to change your vote' : ''}`));
+        li.append(el('p', 'account-msg poll-msg'));
+        list.append(li);
+    }
+}
+
+function renderSuggestions(list, d, canAct) {
+    list.textContent = '';
+    if (d.suggestions.length === 0) list.append(el('li', 'board-empty', 'No suggestions yet. Be the first.'));
+    for (const s of d.suggestions) {
+        const li = el('li', 'mc-panel suggestion');
+        const vote = el('button', s.voted ? 'vote-btn is-on' : 'vote-btn', `\u25B2 ${s.votes}`);
+        vote.type = 'button';
+        vote.disabled = !canAct;
+        vote.setAttribute('aria-label', `${s.voted ? 'Take back your upvote' : 'Upvote'} (${s.votes})`);
+        vote.addEventListener('click', async () => {
+            vote.disabled = true;
+            const err = await communityPost(`/support/api/suggestions/${s.id}/vote`, {});
+            if (err) { vote.disabled = false; vote.textContent = err; }
+        });
+        const body = el('div', 'suggestion-body');
+        const head = el('div', 'suggestion-head');
+        head.append(el('strong', null, s.title));
+        if (s.status !== 'open') head.append(el('span', `status-chip is-${s.status}`, d.statuses[s.status] || s.status));
+        body.append(head);
+        if (s.text) body.append(el('p', 'suggestion-text', s.text));
+        body.append(el('p', 'board-note', `From ${s.name}`));
+        li.append(vote, body);
+        list.append(li);
+    }
+}
+
+function renderBounties(list, d) {
+    list.textContent = '';
+    if (d.me && d.me.pendingBounties) list.append(el('li', 'board-note', `You have ${d.me.pendingBounties} bount${d.me.pendingBounties === 1 ? 'y' : 'ies'} waiting for approval.`));
+    if (d.bounties.length === 0) list.append(el('li', 'board-empty', 'No bounties right now.'));
+    for (const b of d.bounties) {
+        const li = el('li', b.state === 'claimed' ? 'mc-panel bounty is-claimed' : 'mc-panel bounty');
+        const head = el('div', 'suggestion-head');
+        const target = el('a', 'bounty-target', b.target);
+        target.href = `/player/${encodeURIComponent(b.target)}`;
+        head.append(el('span', null, 'Bounty on '), target);
+        if (b.state === 'claimed') head.append(el('span', 'status-chip is-done', b.claimedBy ? `Claimed by ${b.claimedBy}` : 'Claimed'));
+        li.append(head, el('p', 'bounty-reward', `Reward: ${b.reward}`));
+        if (b.note) li.append(el('p', 'suggestion-text', b.note));
+        li.append(el('p', 'board-note', `Posted by ${b.name}`));
+        list.append(li);
+    }
+}
+
+function renderCommunity() {
+    const d = community.data;
+    const loggedIn = Boolean(account.me);
+    const blocked = Boolean(d && d.me && d.me.blocked);
+    const canAct = loggedIn && !blocked;
+
+    for (const p of document.querySelectorAll('.community-login')) p.hidden = loggedIn;
+    const blockedNote = document.querySelector('.community-blocked');
+    if (blockedNote) blockedNote.hidden = !blocked;
+    for (const id of ['suggest-form', 'bounty-form', 'share-form']) {
+        const f = document.getElementById(id);
+        if (f) f.hidden = !canAct;
+    }
+    const view = document.getElementById('community');
+    if (!view) return;
+    for (const b of view.querySelectorAll('.community-tabs .tab-btn')) {
+        const on = b.dataset.tab === community.tab;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', String(on));
+    }
+    for (const pane of view.querySelectorAll('.community-pane')) pane.hidden = pane.dataset.pane !== community.tab;
+    if (!community.loaded) return;
+    if (!d) {
+        const list = view.querySelector('.poll-list');
+        list.textContent = '';
+        list.append(el('li', 'board-empty', 'This can\'t be loaded right now.'));
+        return;
+    }
+    renderPolls(view.querySelector('.poll-list'), d, canAct);
+    renderSuggestions(view.querySelector('.suggestion-list'), d, canAct);
+    renderBounties(view.querySelector('.bounty-list'), d);
+}
+
+async function loadCommunity() {
+    try {
+        const res = await fetch('/support/community', { credentials: 'same-origin', cache: 'no-store' });
+        community.data = res.ok ? await res.json() : null;
+    } catch (e) {
+        community.data = null;
+    }
+    community.loaded = true;
+    renderCommunity();
+}
+
+function initCommunity() {
+    const view = document.getElementById('community');
+    if (!view) return;
+    for (const b of view.querySelectorAll('.community-tabs .tab-btn')) {
+        b.addEventListener('click', () => { community.tab = b.dataset.tab; renderCommunity(); });
+    }
+    for (const b of document.querySelectorAll('.community-login-btn')) b.addEventListener('click', openAccount);
+
+    const bindForm = (id, url, fields) => {
+        const form = document.getElementById(id);
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const msg = form.querySelector('.account-msg');
+            const submit = form.querySelector('button[type="submit"]');
+            submit.disabled = true;
+            msg.textContent = '';
+            const err = await communityPost(url, Object.fromEntries(fields.map(f => [f, form.elements[f].value])));
+            submit.disabled = false;
+            if (err) { msg.textContent = err; return; }
+            form.reset();
+        });
+    };
+    bindForm('suggest-form', '/support/api/suggestions', ['title', 'text']);
+    bindForm('bounty-form', '/support/api/bounties', ['target', 'reward', 'note']);
+
+    const share = document.getElementById('share-form');
+    share.addEventListener('submit', async e => {
+        e.preventDefault();
+        const msg = share.querySelector('.account-msg');
+        const file = document.getElementById('share-file').files[0];
+        if (!file) { msg.textContent = 'Choose an image first.'; return; }
+        if (file.size > 10 * 1024 * 1024) { msg.textContent = 'That file is over 10 MB.'; return; }
+        const form = new FormData();
+        form.append('caption', document.getElementById('share-caption').value);
+        form.append('image', file);
+        const submit = share.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        msg.textContent = 'Sending...';
+        try {
+            const res = await fetch('/support/api/screenshots', { method: 'POST', credentials: 'same-origin', body: form });
+            let data = {};
+            try { data = await res.json(); } catch (err) { /* empty body */ }
+            if (!res.ok) { msg.textContent = data.error || 'That didn\'t work. Try again in a minute.'; return; }
+            share.reset();
+            msg.textContent = 'Sent. It will show in the gallery once the owner approves it.';
+        } catch (err) {
+            msg.textContent = 'The website can\'t be reached right now. Try again in a minute.';
+        } finally {
+            submit.disabled = false;
+        }
+    });
+}
+
 function initPlayerFind() {
     const form = document.getElementById('board-find');
     if (!form) return;
@@ -1787,6 +1986,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRouter();
     initAccount();
     initPlayerFind();
+    initCommunity();
     initHotbarLift();
     initGraphs();
     updateServerStatus();

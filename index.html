@@ -22,7 +22,7 @@
     <meta name="twitter:image" content="https://www.10b10t.com/images/og-card-2.jpg">
     <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
     <link href="https://fonts.cdnfonts.com/css/minecraft-4" rel="stylesheet">
-    <link href="/style.css?v=45" rel="stylesheet">
+    <link href="/style.css?v=46" rel="stylesheet">
 </head>
 <body>
 <div class="game">
@@ -49,7 +49,8 @@
                     <a href="/stats" class="mc-btn">Statistics</a>
                     <a href="/leaderboard" class="mc-btn">Leaderboard</a>
                     <a href="/support" class="mc-btn">Tickets</a>
-                    <a href="/donate" class="mc-btn mc-btn-gold mc-btn-wide">Donate</a>
+                    <a href="/community" class="mc-btn">Community</a>
+                    <a href="/donate" class="mc-btn mc-btn-gold">Donate</a>
                 </div>
 
                 <div class="ip-bar">
@@ -333,6 +334,55 @@
         <section id="gallery" class="view">
             <h2 class="screen-title">Gallery</h2>
             <div class="gallery-grid" id="gallery-container"></div>
+
+            <section class="mc-panel share-shot">
+                <h3 class="panel-title">Share a screenshot</h3>
+                <p class="community-login" hidden>Log in on the main menu to send a screenshot. <button type="button" class="mini-btn community-login-btn">Log in</button></p>
+                <form class="share-form" id="share-form" hidden>
+                    <p class="board-note">PNG, JPEG or WebP, up to 10 MB. The owner checks every screenshot before it shows here.</p>
+                    <input type="file" id="share-file" accept="image/png,image/jpeg,image/webp" required>
+                    <input type="text" class="account-input" id="share-caption" maxlength="140" placeholder="Caption (optional)">
+                    <button type="submit" class="mc-btn">Send</button>
+                    <p class="account-msg" role="alert"></p>
+                </form>
+            </section>
+        </section>
+
+        <!-- Community: polls, suggestions, bounties -->
+        <section id="community" class="view">
+            <h2 class="screen-title">Community</h2>
+            <div class="board-cats community-tabs" role="tablist">
+                <button type="button" class="mini-btn tab-btn is-on" data-tab="polls" role="tab" aria-selected="true">Polls</button>
+                <button type="button" class="mini-btn tab-btn" data-tab="suggestions" role="tab" aria-selected="false">Suggestions</button>
+                <button type="button" class="mini-btn tab-btn" data-tab="bounties" role="tab" aria-selected="false">Bounties</button>
+            </div>
+            <p class="community-login board-note" hidden>Log in on the main menu to vote and post. <button type="button" class="mini-btn community-login-btn">Log in</button></p>
+            <p class="community-blocked board-note" hidden>Your account can't vote or post here.</p>
+
+            <div class="community-pane" data-pane="polls">
+                <ul class="poll-list"></ul>
+            </div>
+
+            <div class="community-pane" data-pane="suggestions" hidden>
+                <form class="mc-panel community-form" id="suggest-form" hidden>
+                    <input type="text" class="account-input" name="title" maxlength="100" placeholder="Your suggestion, in a few words" required>
+                    <textarea class="account-input" name="text" maxlength="1000" rows="3" placeholder="More detail (optional)"></textarea>
+                    <button type="submit" class="mc-btn">Post</button>
+                    <p class="account-msg" role="alert"></p>
+                </form>
+                <ul class="suggestion-list"></ul>
+            </div>
+
+            <div class="community-pane" data-pane="bounties" hidden>
+                <form class="mc-panel community-form" id="bounty-form" hidden>
+                    <input type="text" class="account-input" name="target" maxlength="16" placeholder="Target's Minecraft name" required autocomplete="off" spellcheck="false">
+                    <input type="text" class="account-input" name="reward" maxlength="100" placeholder="Reward, e.g. 2 stacks of gaps" required>
+                    <textarea class="account-input" name="note" maxlength="300" rows="2" placeholder="Note (optional)"></textarea>
+                    <button type="submit" class="mc-btn">Send for approval</button>
+                    <p class="account-msg" role="alert"></p>
+                </form>
+                <ul class="bounty-list"></ul>
+            </div>
         </section>
 
         <!-- Statistics -->
@@ -550,6 +600,6 @@
     </div>
 </div>
 
-<script src="/Script.js?v=45"></script>
+<script src="/Script.js?v=46"></script>
 </body>
 </html>

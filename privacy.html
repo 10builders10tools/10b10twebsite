@@ -22,7 +22,7 @@
     <link rel="canonical" href="https://www.10b10t.com/privacy">
     <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
     <link href="https://fonts.cdnfonts.com/css/minecraft-4" rel="stylesheet">
-    <link href="/style.css?v=45" rel="stylesheet">
+    <link href="/style.css?v=46" rel="stylesheet">
 </head>
 <body>
 <div class="game">
@@ -85,6 +85,17 @@
             </section>
 
             <section class="mc-panel terms-card">
+                <h3 class="panel-title">Community</h3>
+                <p>The <a href="/community">Community</a> screen and screenshot sharing need the website login. What they store:</p>
+                <ul>
+                    <li><strong>Poll votes and suggestion upvotes:</strong> your UUID with your choice, so you can only vote once. Only the totals are shown, never who voted.</li>
+                    <li><strong>Suggestions and bounties:</strong> what you write, your username and UUID, and when you posted. Your username is shown next to them. Bounties are only shown after the server owner approves them.</li>
+                    <li><strong>Screenshots:</strong> the image is re-encoded as soon as it arrives, which removes everything hidden in the file, such as location or camera details. It stays private until the owner approves it, then goes into the gallery with your username as credit. Rejected screenshots are deleted.</li>
+                </ul>
+                <p>The server owner can delete any post or block an account from posting. Claimed bounties are removed after 90 days.</p>
+            </section>
+
+            <section class="mc-panel terms-card">
                 <h3 class="panel-title">Password Reset</h3>
                 <p>If you set up password reset in the account menu and confirm it in game, the login server stores an authenticator secret for your account. It is used only to check the codes from your app when you reset your password on the website. Turning reset off with <code>/webreset off</code> deletes it.</p>
                 <p>When you reset your password, the website passes your username, the code and your new password to the login server. The website keeps none of them: they are held in memory until the login server collects them, at most 2 minutes, and are never saved or logged. The login server stores your new password hashed, the same as a password set in game.</p>
@@ -136,6 +147,6 @@
     </nav>
 </div>
 
-<script src="/Script.js?v=45"></script>
+<script src="/Script.js?v=46"></script>
 </body>
 </html>
