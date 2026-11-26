@@ -879,6 +879,7 @@ const VIEW_TITLES = {
     gallery: 'Gallery',
     about: 'Statistics',
     leaderboard: 'Leaderboard',
+    player: 'Player',
     donate: 'Support the Server'
 };
 
@@ -963,8 +964,18 @@ function showView(id) {
     if (target === 'leaderboard') loadLeaderboard();
 }
 
+// /player/Name: one player's page
+const PLAYER_PATH = /^\/player\/([A-Za-z0-9_.]{1,16})$/;
+
 function routeFromLocation() {
-    showView(ROUTES[cleanPath(location.pathname)] || 'home');
+    const path = cleanPath(location.pathname);
+    const player = PLAYER_PATH.exec(path);
+    if (player) {
+        showView('player');
+        loadPlayer(player[1]);
+        return;
+    }
+    showView(ROUTES[path] || 'home');
 }
 
 // Moves to a screen without reloading the page
@@ -999,7 +1010,7 @@ function initRouter() {
         const link = e.target.closest('a[href]');
         if (!link || link.target === '_blank' || link.origin !== location.origin) return;
         const target = cleanPath(link.pathname);
-        if (!(target in ROUTES) || link.hash) return;
+        if (!(target in ROUTES || PLAYER_PATH.test(target)) || link.hash) return;
         e.preventDefault();
         goTo(target);
     });
@@ -1570,7 +1581,9 @@ function renderLeaderboard() {
     }
     rows.forEach((row, i) => {
         const li = document.createElement('li');
-        li.className = 'board-row';
+        const link = document.createElement('a');
+        link.className = 'board-row';
+        link.href = `/player/${encodeURIComponent(row.name)}`;
         const rank = document.createElement('span');
         rank.className = 'board-rank';
         rank.textContent = `#${i + 1}`;
@@ -1589,8 +1602,106 @@ function renderLeaderboard() {
         const value = document.createElement('span');
         value.className = 'board-value';
         value.textContent = leaderboard.cat === 'playtime' ? formatHours(row.value) : Number(row.value).toLocaleString();
-        li.append(rank, head, name, value);
+        link.append(rank, head, name, value);
+        li.appendChild(link);
         list.appendChild(li);
+    });
+}
+
+// ---------- Player pages ----------
+
+let playerShown = null;
+
+async function loadPlayer(name) {
+    const view = document.getElementById('player');
+    const card = view.querySelector('.player-card');
+    const missing = view.querySelector('.player-missing');
+    playerShown = name;
+    document.title = `${name} - 10b10t`;
+    let data = null;
+    try {
+        const res = await fetch(`/support/player/${encodeURIComponent(name)}`, { cache: 'no-cache' });
+        if (res.ok) data = await res.json();
+        else if (res.status !== 404) throw new Error('bad status');
+    } catch (e) {
+        if (playerShown !== name) return;
+        card.hidden = true;
+        missing.hidden = false;
+        missing.textContent = 'This player page can\'t be loaded right now.';
+        return;
+    }
+    if (playerShown !== name) return; // they moved on while it loaded
+    if (!data) {
+        card.hidden = true;
+        missing.hidden = false;
+        missing.textContent = `${name} isn't on the leaderboard. They may not have played yet, or chose to hide.`;
+        return;
+    }
+
+    document.title = `${data.name} - 10b10t`;
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.content = `${data.name} on 10b10t: playtime, kills, deaths and leaderboard ranks.`;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.href = `https://www.10b10t.com/player/${encodeURIComponent(data.name)}`;
+    if (location.pathname !== `/player/${data.name}`) history.replaceState(null, '', `/player/${encodeURIComponent(data.name)}`);
+
+    const head = card.querySelector('.pp-head');
+    head.textContent = '';
+    head.classList.toggle('has-skin', Boolean(data.skin));
+    if (data.skin) {
+        head.style.backgroundImage = `url("/support/leaderboard/face/${encodeURIComponent(data.skin)}")`;
+    } else {
+        head.style.backgroundImage = '';
+        head.textContent = data.name.replace(/^\./, '').charAt(0).toUpperCase();
+    }
+    card.querySelector('.pp-name').textContent = data.name;
+
+    const ranks = card.querySelector('.player-ranks');
+    ranks.textContent = '';
+    for (const [key, label] of Object.entries(data.labels)) {
+        const rank = data.ranks[key];
+        if (!rank) continue;
+        const li = document.createElement('li');
+        li.className = rank <= 3 ? 'is-top' : '';
+        li.textContent = `#${rank.toLocaleString()} in ${label.toLowerCase()}`;
+        ranks.appendChild(li);
+    }
+
+    const st = data.stats;
+    const rows = [
+        ['Playtime', formatHours(st.playtime)],
+        ['First joined', st.firstJoined ? new Date(st.firstJoined).toLocaleDateString([], { dateStyle: 'medium' }) : '-'],
+        ['Deaths', Number(st.deaths).toLocaleString()],
+        ['Player kills', Number(st.playerKills).toLocaleString()],
+        ['Mob kills', Number(st.mobKills).toLocaleString()],
+        ['Alive for', formatDuration(st.sinceDeath)]
+    ];
+    const grid = card.querySelector('.player-stats');
+    grid.textContent = '';
+    for (const [label, value] of rows) {
+        const cell = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.textContent = value;
+        cell.append(dt, dd);
+        grid.appendChild(cell);
+    }
+    card.querySelector('.player-updated').textContent = data.updated
+        ? `Stats updated ${formatAgo(data.updated)}. ${Number(data.players).toLocaleString()} players on the leaderboard.`
+        : '';
+    missing.hidden = true;
+    card.hidden = false;
+}
+
+function initPlayerFind() {
+    const form = document.getElementById('board-find');
+    if (!form) return;
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = form.querySelector('input').value.trim();
+        if (!/^[A-Za-z0-9_.]{1,16}$/.test(name)) return;
+        goTo(`/player/${name}`);
     });
 }
 
@@ -1617,6 +1728,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initHotbarKeys();
     initRouter();
     initAccount();
+    initPlayerFind();
     initHotbarLift();
     initGraphs();
     updateServerStatus();
