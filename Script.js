@@ -1866,7 +1866,6 @@ function renderSuggestions(list, d, canAct) {
 
 function renderBounties(list, d) {
     list.textContent = '';
-    if (d.me && d.me.pendingBounties) list.append(el('li', 'board-note', `You have ${d.me.pendingBounties} bount${d.me.pendingBounties === 1 ? 'y' : 'ies'} waiting for approval.`));
     if (d.bounties.length === 0) list.append(el('li', 'board-empty', 'No bounties right now.'));
     for (const b of d.bounties) {
         const li = el('li', b.state === 'claimed' ? 'mc-panel bounty is-claimed' : 'mc-panel bounty');
