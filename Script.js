@@ -1752,9 +1752,7 @@ async function loadPlayer(name) {
         cell.append(dt, dd);
         grid.appendChild(cell);
     }
-    card.querySelector('.player-updated').textContent = data.updated
-        ? `Stats updated ${formatAgo(data.updated)}. ${Number(data.players).toLocaleString()} players on the leaderboard.`
-        : '';
+    card.querySelector('.player-updated').textContent = `${Number(data.players).toLocaleString()} players on the leaderboard.`;
     missing.hidden = true;
     card.hidden = false;
 }
