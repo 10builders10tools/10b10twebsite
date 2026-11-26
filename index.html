@@ -22,10 +22,11 @@
     <meta name="twitter:image" content="https://www.10b10t.com/images/og-card-2.jpg">
     <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
     <link href="https://fonts.cdnfonts.com/css/minecraft-4" rel="stylesheet">
-    <link href="/style.css?v=44" rel="stylesheet">
+    <link href="/style.css?v=45" rel="stylesheet">
 </head>
 <body>
 <div class="game">
+    <p class="outage" id="outage" role="status" hidden>The server is down right now. This page updates by itself when it's back.</p>
     <div class="screens">
 
         <!-- Title screen -->
@@ -378,7 +379,9 @@
                 <input type="text" id="board-find-name" maxlength="16" placeholder="Find a player" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <button type="submit" class="mini-btn">Go</button>
             </form>
+            <div class="board-periods"></div>
             <div class="board-cats"></div>
+            <p class="board-note board-since"></p>
             <ol class="board-list"></ol>
             <p class="board-note">Everyone who plays is listed. To hide yourself, log in on the main menu and open your account.</p>
         </section>
@@ -391,6 +394,7 @@
                     <span class="mc-head pp-head" aria-hidden="true"></span>
                     <h2 class="screen-title pp-name"></h2>
                 </div>
+                <ul class="player-badges" aria-label="Badges"></ul>
                 <ul class="player-ranks"></ul>
                 <dl class="account-stat-grid player-stats"></dl>
                 <p class="board-note player-updated"></p>
@@ -546,6 +550,6 @@
     </div>
 </div>
 
-<script src="/Script.js?v=44"></script>
+<script src="/Script.js?v=45"></script>
 </body>
 </html>

@@ -374,6 +374,11 @@ async function updateServerStatus() {
         const playerCountEl = document.getElementById('player-count');
         const tpsEl = document.getElementById('server-tps');
 
+        // The API answered: show or clear the outage notice. A failed request
+        // (below) leaves it alone, so a network hiccup never looks like an outage.
+        const outage = document.getElementById('outage');
+        if (outage) outage.hidden = data.online !== false;
+
         if (data.online) {
             statusEl.textContent = 'Online';
             statusEl.className = 'status-value online';
@@ -771,8 +776,10 @@ async function updatePlayerList(api) {
         if (data.online && players.length > 0) {
             playerListEl.innerHTML = '';
             players.forEach(player => {
-                const playerItem = document.createElement('div');
+                // Each name opens that player's page
+                const playerItem = document.createElement('a');
                 playerItem.className = 'player-item';
+                playerItem.href = `/player/${encodeURIComponent(player.name)}`;
                 
                 const head = document.createElement('img');
                 head.src = `https://crafatar.com/avatars/${player.uuid}?size=48&overlay`;
@@ -1546,16 +1553,47 @@ function initAccount() {
 // ---------- Leaderboard ----------
 // Everyone who plays is listed, unless they hide themselves in their account menu.
 
-const leaderboard = { data: null, loadedAt: 0, cat: 'playtime' };
+const leaderboard = { data: null, loadedAt: 0, cat: 'playtime', period: 'all' };
+
+// How each board's number is shown
+function formatBoardValue(key, value) {
+    if (key === 'playtime') return formatHours(value);
+    if (key === 'alive') return formatDuration(value);
+    if (key === 'oldest') return new Date(value).toLocaleDateString([], { dateStyle: 'medium' });
+    if (key === 'kd') return Number(value).toFixed(2);
+    return Number(value).toLocaleString();
+}
+
+// "#3 in playtime", "#1 oldest player"
+function rankText(key, rank, label) {
+    const n = `#${rank.toLocaleString()}`;
+    if (key === 'oldest') return `${n} oldest player`;
+    if (key === 'alive') return `${n} longest alive`;
+    return `${n} in ${key === 'kd' ? 'K/D' : label.toLowerCase()}`;
+}
+
+function boardButton(label, on, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = on ? 'mini-btn tab-btn is-on' : 'mini-btn tab-btn';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', onClick);
+    return b;
+}
 
 function renderLeaderboard() {
     const pane = document.getElementById('leaderboard');
     if (!pane) return;
     const list = pane.querySelector('.board-list');
     const cats = pane.querySelector('.board-cats');
+    const periodsEl = pane.querySelector('.board-periods');
+    const sinceEl = pane.querySelector('.board-since');
     const data = leaderboard.data;
     list.textContent = '';
     cats.textContent = '';
+    periodsEl.textContent = '';
+    sinceEl.textContent = '';
     if (!data) {
         const li = document.createElement('li');
         li.className = 'board-empty';
@@ -1563,16 +1601,27 @@ function renderLeaderboard() {
         list.appendChild(li);
         return;
     }
-    for (const [key, label] of Object.entries(data.labels)) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = key === leaderboard.cat ? 'mini-btn tab-btn is-on' : 'mini-btn tab-btn';
-        b.textContent = label;
-        b.setAttribute('aria-pressed', String(key === leaderboard.cat));
-        b.addEventListener('click', () => { leaderboard.cat = key; renderLeaderboard(); });
-        cats.appendChild(b);
+    // All time, this week, this month
+    const periods = data.periods || {};
+    const periodNames = { all: 'All time', ...Object.fromEntries(Object.entries(periods).map(([k, p]) => [k, p.label])) };
+    if (!(leaderboard.period in periodNames)) leaderboard.period = 'all';
+    for (const [key, label] of Object.entries(periodNames)) {
+        periodsEl.appendChild(boardButton(label, key === leaderboard.period, () => { leaderboard.period = key; renderLeaderboard(); }));
     }
-    const rows = data.boards[leaderboard.cat] || [];
+    const current = leaderboard.period === 'all' ? null : periods[leaderboard.period];
+    const boards = current ? current.boards : data.boards;
+    if (!(leaderboard.cat in boards)) leaderboard.cat = 'playtime';
+    for (const key of Object.keys(boards)) {
+        cats.appendChild(boardButton(data.labels[key] || key, key === leaderboard.cat, () => { leaderboard.cat = key; renderLeaderboard(); }));
+    }
+    if (current) {
+        sinceEl.textContent = `Counting since ${new Date(current.since).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.`;
+    } else if (leaderboard.cat === 'kd') {
+        sinceEl.textContent = 'Player kills divided by deaths, for players with at least 10 kills.';
+    } else if (leaderboard.cat === 'alive') {
+        sinceEl.textContent = 'Playtime since their last death, as of their last update.';
+    }
+    const rows = boards[leaderboard.cat] || [];
     if (rows.length === 0) {
         const li = document.createElement('li');
         li.className = 'board-empty';
@@ -1601,7 +1650,7 @@ function renderLeaderboard() {
         name.textContent = row.name;
         const value = document.createElement('span');
         value.className = 'board-value';
-        value.textContent = leaderboard.cat === 'playtime' ? formatHours(row.value) : Number(row.value).toLocaleString();
+        value.textContent = formatBoardValue(leaderboard.cat, row.value);
         link.append(rank, head, name, value);
         li.appendChild(link);
         list.appendChild(li);
@@ -1663,9 +1712,18 @@ async function loadPlayer(name) {
         if (!rank) continue;
         const li = document.createElement('li');
         li.className = rank <= 3 ? 'is-top' : '';
-        li.textContent = `#${rank.toLocaleString()} in ${label.toLowerCase()}`;
+        li.textContent = rankText(key, rank, label);
         ranks.appendChild(li);
     }
+
+    const badges = card.querySelector('.player-badges');
+    badges.textContent = '';
+    for (const text of data.badges || []) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        badges.appendChild(li);
+    }
+    badges.hidden = badges.children.length === 0;
 
     const st = data.stats;
     const rows = [

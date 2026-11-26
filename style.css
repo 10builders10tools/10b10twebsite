@@ -441,6 +441,12 @@ body.death-page {
 	flex-direction: column;
 	align-items: center;
 	text-align: center;
+	text-decoration: none;
+}
+
+.player-item:hover .player-name,
+.player-item:focus-visible .player-name {
+	color: var(--secondary);
 }
 
 .player-head {
@@ -2657,4 +2663,58 @@ a.board-row:focus-visible {
 	.player-stats {
 		grid-template-columns: repeat(2, 1fr);
 	}
+}
+
+.board-periods {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+	margin: 1rem 0 0;
+}
+
+.board-since {
+	margin: 0 auto 0.75rem;
+}
+
+.board-since:empty {
+	display: none;
+}
+
+.player-badges {
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.4rem;
+	margin-bottom: 0.9rem;
+}
+
+.player-badges[hidden] {
+	display: none;
+}
+
+.player-badges li {
+	font-size: 0.8rem;
+	padding: 0.3rem 0.65rem;
+	color: var(--secondary);
+	border: 2px solid var(--secondary);
+	background: rgba(251, 191, 36, 0.08);
+}
+
+/* ---------- Outage notice ---------- */
+
+.outage {
+	flex: 0 0 auto;
+	margin: 0;
+	padding: 0.55rem 1rem;
+	text-align: center;
+	font-size: 0.9rem;
+	color: #fff;
+	background: #7f1d1d;
+	border-bottom: 3px solid #450a0a;
+}
+
+.outage[hidden] {
+	display: none;
 }
