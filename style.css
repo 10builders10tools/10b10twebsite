@@ -2951,3 +2951,52 @@ textarea.account-input {
 	font-size: 0.9rem;
 	max-width: 100%;
 }
+
+/* ---------- Kill feed ---------- */
+
+.server-left {
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	min-width: 0;
+}
+
+.kill-list {
+	list-style: none;
+	font-size: 0.85rem;
+}
+
+.kill {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem;
+	padding: 0.35rem 0;
+	border-bottom: 1px solid var(--border);
+	overflow-wrap: anywhere;
+}
+
+.kill:last-child {
+	border-bottom: 0;
+}
+
+.kill-name {
+	color: var(--secondary);
+	text-decoration: none;
+}
+
+.kill-name:hover,
+.kill-name:focus-visible {
+	text-decoration: underline;
+}
+
+.kill-someone,
+.kill-verb {
+	color: var(--text-muted);
+}
+
+.kill-when {
+	margin-left: auto;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}

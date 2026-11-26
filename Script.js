@@ -970,7 +970,7 @@ function showView(id) {
     window.scrollTo({ top: 0, behavior: 'auto' });
 
     // scrollHeight is 0 while a screen is hidden, so pin the chat once visible
-    if (target === 'server') scrollChatToBottom();
+    if (target === 'server') { scrollChatToBottom(); loadKills(); }
     if (target === 'leaderboard') loadLeaderboard();
     if (target === 'community' || target === 'gallery') loadCommunity();
 }
@@ -1759,6 +1759,34 @@ async function loadPlayer(name) {
     card.hidden = false;
 }
 
+// ---------- Kill feed (Server screen) ----------
+
+async function loadKills() {
+    const list = document.getElementById('kill-list');
+    if (!list) return;
+    let kills;
+    try {
+        const res = await fetch('/support/kills', { cache: 'no-cache' });
+        if (!res.ok) throw new Error('bad status');
+        kills = (await res.json()).kills;
+    } catch (e) {
+        return; // keep whatever was shown
+    }
+    list.textContent = '';
+    if (kills.length === 0) list.append(el('li', 'board-empty', 'No PvP kills yet.'));
+    const name = n => {
+        if (!n) return el('span', 'kill-someone', 'Someone');
+        const a = el('a', 'kill-name', n);
+        a.href = `/player/${encodeURIComponent(n)}`;
+        return a;
+    };
+    for (const k of kills.slice(0, 10)) {
+        const li = el('li', 'kill');
+        li.append(name(k.killer), el('span', 'kill-verb', ' killed '), name(k.victim), el('span', 'kill-when', formatAgo(k.at)));
+        list.append(li);
+    }
+}
+
 // ---------- Community: polls, suggestions, bounties, screenshots ----------
 // Everyone can read; voting and posting need the website login (/support code).
 
@@ -1994,5 +2022,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateLiveChat();
 
     setInterval(updateServerStatus, 60000);
+    // The kill feed refreshes while the Server screen is open
+    setInterval(() => { if (document.querySelector('#server.view.active')) loadKills(); }, 30000);
     setInterval(updateLiveChat, 10000);
 });
