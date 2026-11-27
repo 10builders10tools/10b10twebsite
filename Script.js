@@ -1246,14 +1246,27 @@ function renderAccount() {
             me.statsAt ? `Updated ${formatAgo(me.statsAt)}. Type /support in game to refresh them.` : '';
     }
 
-    // Dupes: progress toward each one's playtime, soonest first
+    // Dupes: progress toward each one, easiest first. Each needs kills, playtime, or both
+    // (0 means that one is not needed); the bar follows whichever is further from done.
     const dupeSection = box.querySelector('.account-dupes');
-    const dupes = st && Array.isArray(me.dupes) ? [...me.dupes].sort((a, b) => a.required - b.required) : [];
+    const goals = st && Array.isArray(me.dupeGoals) ? me.dupeGoals : [];
+    const dupes = [...goals].sort((a, b) => (a.kills * 1000 + a.playtime / 3600) - (b.kills * 1000 + b.playtime / 3600));
     dupeSection.hidden = dupes.length === 0;
     const dupeList = dupeSection.querySelector('.dupe-list');
     dupeList.textContent = '';
+    const kills = st && Number.isFinite(st.dupeKills) ? st.dupeKills : 0;
     for (const d of dupes) {
-        const done = st.playtime >= d.required;
+        const parts = [];
+        let fraction = 1;
+        if (d.kills > 0) {
+            parts.push(`${Math.min(kills, d.kills)} of ${d.kills} kills`);
+            fraction = Math.min(fraction, kills / d.kills);
+        }
+        if (d.playtime > 0) {
+            parts.push(`${formatHours(Math.min(st.playtime, d.playtime))} of ${formatHours(d.playtime)}`);
+            fraction = Math.min(fraction, st.playtime / d.playtime);
+        }
+        const done = fraction >= 1;
         const li = document.createElement('li');
         li.className = done ? 'dupe is-done' : 'dupe';
         const name = document.createElement('span');
@@ -1261,11 +1274,11 @@ function renderAccount() {
         name.textContent = d.name.replace(/ Dupe$/, '');
         const state = document.createElement('span');
         state.className = 'dupe-state';
-        state.textContent = done ? 'Unlocked' : `${formatHours(st.playtime)} of ${formatHours(d.required)}`;
+        state.textContent = done ? 'Unlocked' : parts.join(', ');
         const bar = document.createElement('span');
         bar.className = 'dupe-bar';
         const fill = document.createElement('span');
-        fill.style.width = `${done ? 100 : Math.floor(st.playtime / d.required * 100)}%`;
+        fill.style.width = `${done ? 100 : Math.floor(Math.max(0, fraction) * 100)}%`;
         bar.appendChild(fill);
         li.append(name, state, bar);
         dupeList.appendChild(li);
