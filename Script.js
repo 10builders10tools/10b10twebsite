@@ -1246,8 +1246,9 @@ function renderAccount() {
             me.statsAt ? `Updated ${formatAgo(me.statsAt)}. Type /support in game to refresh them.` : '';
     }
 
-    // Dupes: progress toward each one, easiest first. Each needs kills, playtime, or both
-    // (0 means that one is not needed); the bar follows whichever is further from done.
+    // Dupes: progress toward each one, easiest first. A dupe with both a kill and a playtime number
+    // unlocks on EITHER, so its bar follows whichever is closer to done; a dupe with only one number
+    // follows that one (0 means no route). Same rule as the plugin's DupeEconomy.meets.
     const dupeSection = box.querySelector('.account-dupes');
     const goals = st && Array.isArray(me.dupeGoals) ? me.dupeGoals : [];
     const dupes = [...goals].sort((a, b) => (a.kills * 1000 + a.playtime / 3600) - (b.kills * 1000 + b.playtime / 3600));
@@ -1257,15 +1258,16 @@ function renderAccount() {
     const kills = st && Number.isFinite(st.dupeKills) ? st.dupeKills : 0;
     for (const d of dupes) {
         const parts = [];
-        let fraction = 1;
+        const routes = [];
         if (d.kills > 0) {
             parts.push(`${Math.min(kills, d.kills)} of ${d.kills} kills`);
-            fraction = Math.min(fraction, kills / d.kills);
+            routes.push(kills / d.kills);
         }
         if (d.playtime > 0) {
             parts.push(`${formatHours(Math.min(st.playtime, d.playtime))} of ${formatHours(d.playtime)}`);
-            fraction = Math.min(fraction, st.playtime / d.playtime);
+            routes.push(st.playtime / d.playtime);
         }
+        const fraction = routes.length ? Math.max(...routes) : 1;
         const done = fraction >= 1;
         const li = document.createElement('li');
         li.className = done ? 'dupe is-done' : 'dupe';
@@ -1274,7 +1276,7 @@ function renderAccount() {
         name.textContent = d.name.replace(/ Dupe$/, '');
         const state = document.createElement('span');
         state.className = 'dupe-state';
-        state.textContent = done ? 'Unlocked' : parts.join(', ');
+        state.textContent = done ? 'Unlocked' : parts.join(' or ');
         const bar = document.createElement('span');
         bar.className = 'dupe-bar';
         const fill = document.createElement('span');
