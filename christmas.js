@@ -61,6 +61,7 @@
             const hotbar = document.querySelector('.hotbar');
             if (hotbar) list.push({ el: hotbar, max: MAX_HOTBAR, always: true });
             targets = list;
+            readGraph();
         }
 
         function pileFor(el, width) {
@@ -76,6 +77,59 @@
                 for (let i = 0; i < cols; i++) p[i] = old[Math.min(old.length - 1, Math.floor(i * old.length / cols))] || 0;
             }
             return p;
+        }
+
+        // The player graph's line: snow settles on the line itself. Its height under each column is
+        // read from the line's points (re-read when the graph redraws, about once a minute), and the
+        // snow it holds survives those redraws. Steep stretches hold only a dusting, like real slopes.
+        const graph = { plot: null, d: '', lineY: [], cap: [], pile: [] };
+        function readGraph() {
+            const plot = document.getElementById('player-graph');
+            const paths = plot ? plot.querySelectorAll('path.graph-line') : [];
+            if (!plot || paths.length === 0 || plot.getClientRects().length === 0) {
+                graph.plot = null;
+                return;
+            }
+            graph.plot = plot;
+            const d = Array.from(paths).map(p => p.getAttribute('d')).join('|');
+            const width = plot.clientWidth;
+            const cols = Math.max(1, Math.ceil(width / COL));
+            if (d === graph.d && graph.lineY.length === cols) return;
+            graph.d = d;
+            // every stretch of line, as lists of [x, y] in the graph's own pixels
+            const strokes = Array.from(paths).map(p => Array.from((p.getAttribute('d') || '')
+                .matchAll(/[ML]\s*(-?[\d.]+)[ ,](-?[\d.]+)/g), m => [parseFloat(m[1]), parseFloat(m[2])]));
+            const lineY = new Array(cols).fill(null);
+            for (const pts of strokes) {
+                for (let i = 1; i < pts.length; i++) {
+                    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+                    const from = Math.max(0, Math.ceil((Math.min(x0, x1) - COL / 2) / COL));
+                    const to = Math.min(cols - 1, Math.floor((Math.max(x0, x1) - COL / 2) / COL));
+                    for (let c = from; c <= to; c++) {
+                        const cx = c * COL + COL / 2;
+                        const t = x1 === x0 ? 0 : (cx - x0) / (x1 - x0);
+                        const yy = y0 + (y1 - y0) * t;
+                        lineY[c] = lineY[c] === null ? yy : Math.min(lineY[c], yy);
+                    }
+                }
+            }
+            const cap = lineY.map((yy, c) => {
+                if (yy === null) return 0;
+                const a = lineY[Math.max(0, c - 1)], b = lineY[Math.min(cols - 1, c + 1)];
+                const slope = (a === null || b === null) ? 9 : Math.abs(b - a) / (2 * COL);
+                return slope > 1.5 ? 1 : slope > 0.8 ? 2 : slope > 0.4 ? 4 : 6;
+            });
+            const old = graph.pile;
+            graph.pile = new Array(cols).fill(0).map((_, c) => Math.min(cap[c], old[Math.floor(c * old.length / cols)] || 0));
+            graph.lineY = lineY;
+            graph.cap = cap;
+        }
+
+        function depositGraph(c) {
+            for (const d of [0, 0, -1, 1, -2, 2]) {
+                const i = c + d;
+                if (i >= 0 && i < graph.pile.length && graph.pile[i] < graph.cap[i]) graph.pile[i]++;
+            }
         }
 
         function deposit(pile, c, amount, max) {
@@ -135,6 +189,12 @@
                 live.push({ t: t, left: r.left, right: r.right, top: r.top, pile: pileFor(t.el, r.width) });
             }
 
+            let graphRect = null;
+            if (graph.plot) {
+                const r = graph.plot.getBoundingClientRect();
+                if (r.width > 0 && r.bottom > 0 && r.top < h) graphRect = r;
+            }
+
             ctx.clearRect(0, 0, w, h);
             ctx.fillStyle = '#ffffff';
             for (const f of flakes) {
@@ -163,6 +223,21 @@
                         break;
                     }
                 }
+                if (!landed && graphRect) {
+                    const c = Math.floor((mid - graphRect.left) / COL);
+                    const ly = c >= 0 && c < graph.lineY.length ? graph.lineY[c] : null;
+                    if (ly !== null) {
+                        const surface = graphRect.top + ly - 1 - graph.pile[c];
+                        if (before < surface && after >= surface) {
+                            if (f.skip > 0) {
+                                f.skip--;
+                            } else {
+                                depositGraph(c);
+                                landed = true;
+                            }
+                        }
+                    }
+                }
                 if (landed || f.y > h + 4) {
                     Object.assign(f, makeFlake(false));
                     continue;
@@ -185,6 +260,14 @@
                     const x = left + c * COL;
                     const wcol = Math.min(COL, Math.round(s.right) - x);
                     if (wcol > 0) ctx.fillRect(x, top - ph, wcol, ph);
+                }
+            }
+            if (graphRect) {
+                const left = Math.round(graphRect.left), top = graphRect.top;
+                for (let c = 0; c < graph.pile.length; c++) {
+                    const ph = graph.pile[c], ly = graph.lineY[c];
+                    if (ph <= 0 || ly === null) continue;
+                    ctx.fillRect(left + c * COL, Math.round(top + ly - 1 - ph), COL, ph);
                 }
             }
             requestAnimationFrame(frame);
