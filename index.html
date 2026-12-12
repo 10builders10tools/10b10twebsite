@@ -118,19 +118,17 @@
         <!-- Dupes: inventory screen -->
         <section id="dupes" class="view">
             <h2 class="screen-title">Dupes</h2>
-            <p class="screen-note">Not every dupe listed is enabled at all times. Select an item for instructions.</p>
+            <p class="screen-note">Not every dupe listed is enabled at all times. Valuables (diamonds, netherite, gear, elytra and the like) always dupe but cost XP; type /dupes in game for prices. Select an item for instructions.</p>
 
             <div class="inventory">
                 <div class="inv-slots" id="inv-slots">
                     <button type="button" class="slot active" data-target="dupe-anvil"><span class="slot-glyph">🔨</span><span class="slot-name">Anvil</span></button>
                     <button type="button" class="slot" data-target="dupe-rod"><span class="slot-glyph">🎣</span><span class="slot-name">Fishing Rod</span></button>
-                    <button type="button" class="slot" data-target="dupe-zombie"><span class="slot-glyph">💀</span><span class="slot-name">Zombie</span></button>
                     <button type="button" class="slot" data-target="dupe-donkey"><span class="slot-glyph">⛵</span><span class="slot-name">Donkey &amp; Boat</span></button>
                     <button type="button" class="slot" data-target="dupe-cactus"><span class="slot-glyph">🌵</span><span class="slot-name">Cactus</span></button>
                     <button type="button" class="slot" data-target="dupe-stonecutter"><span class="slot-glyph">⛏</span><span class="slot-name">Stonecutter</span></button>
                     <button type="button" class="slot" data-target="dupe-bookshelf"><span class="slot-glyph">📚</span><span class="slot-name">Bookshelf</span></button>
                     <button type="button" class="slot" data-target="dupe-vault"><span class="slot-glyph">🔑</span><span class="slot-name">Trial Vault</span></button>
-                    <button type="button" class="slot" data-target="dupe-container"><span class="slot-glyph">📦</span><span class="slot-name">Container</span></button>
                     <button type="button" class="slot" data-target="dupe-relog"><span class="slot-glyph">🔄</span><span class="slot-name">Relog</span></button>
                     <button type="button" class="slot" data-target="dupe-hopper"><span class="slot-glyph">⬇</span><span class="slot-name">Hopper</span></button>
                 </div>
@@ -155,17 +153,6 @@
                             <li>Drop the item you want to dupe on the ground.</li>
                             <li>Cast so the hook lands on the dropped item.</li>
                             <li>Reel it in to get the item plus a copy. (15s cooldown.)</li>
-                        </ol>
-                    </article>
-
-                    <article class="dupe-detail" id="dupe-zombie">
-                        <h3>Zombie</h3>
-                        <span class="dupe-req tier-mid">Unlocks at 30 kills or 35h played</span>
-                        <p>Duplicates an item a zombie has picked up.</p>
-                        <ol class="dupe-steps">
-                            <li>Drop an item next to a zombie so it picks it up and holds it.</li>
-                            <li>Kill the zombie.</li>
-                            <li>It drops the held item, duplicated.</li>
                         </ol>
                     </article>
 
@@ -223,17 +210,6 @@
                             <li>Insert your trial key into a vault.</li>
                             <li>Right-click the vault <strong>again</strong> within a few ticks (a fast double-tap).</li>
                             <li>Land the double-tap and the ejected loot is duplicated, popping out at the vault.</li>
-                        </ol>
-                    </article>
-
-                    <article class="dupe-detail" id="dupe-container">
-                        <h3>Container Desync</h3>
-                        <span class="dupe-req tier-hard">Unlocks at 300 kills or 504h played</span>
-                        <p>Duplicates any item from a chest, barrel, shulker box, or ender chest.</p>
-                        <ol class="dupe-steps">
-                            <li>Open the container and pick an item up onto your cursor (a normal click, not shift-click).</li>
-                            <li>Close the container within ~2 ticks while the item is still on your cursor.</li>
-                            <li>Your original drops on the floor and a copy lands in your inventory.</li>
                         </ol>
                     </article>
 
