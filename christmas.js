@@ -1,5 +1,5 @@
 /* Christmas theme (temporary). Turns on html.xmas, which christmas.css styles, and adds the falling
-   pixel snow, the string of lights, the Santa hat on the logo and the Christmas splash lines.
+   pixel snow, the string of lights, the Santa hat on the logo, and turns the splash line red and green.
 
    It switches itself off after XMAS_END, so it can't be forgotten into February. To remove it early,
    delete the christmas.css and christmas.js lines from index.html. Nothing else depends on it. */
@@ -14,16 +14,6 @@
 
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const SPLASHES = [
-        'Merry Christmas!',
-        'Ho ho ho',
-        'Snowballs explode now. Aim carefully.',
-        'The griefers are on the naughty list',
-        'Dupe your presents',
-        'Happy holidays from spawn',
-        'All I want for Christmas is a netherite chestplate',
-        'Santa logged out at 0 0'
-    ];
 
     function ready(fn) {
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
@@ -131,22 +121,25 @@
         first.appendChild(hat);
     }
 
-    // ---------- Christmas splash under the logo ----------
-    function setSplash() {
+    // ---------- the site's own splash line, in candy-cane colours ----------
+    // Keeps whatever line the site picked; only its letters turn red and green, one after another.
+    function christmasifySplash() {
         const el = document.querySelector('.hero-subtitle');
-        if (!el) return;
-        const line = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
-        el.textContent = '';
-        const b = document.createElement('span');
-        b.style.color = '#60a5fa';
-        b.textContent = '10B';
-        const mid = document.createElement('span');
-        mid.className = 'xmas-splash';
-        mid.textContent = line;
-        const t = document.createElement('span');
-        t.style.color = '#fbbf24';
-        t.textContent = '10T';
-        el.append(b, ' ', mid, document.createElement('br'), ' ', t);
+        const line = el && el.querySelectorAll(':scope > span')[1];
+        if (!line) return;
+        const text = line.textContent;
+        line.textContent = '';
+        let n = 0;
+        for (const ch of text) {
+            if (ch.trim() === '') {
+                line.append(ch);
+                continue;
+            }
+            const letter = document.createElement('span');
+            letter.className = n++ % 2 === 0 ? 'xmas-red' : 'xmas-green';
+            letter.textContent = ch;
+            line.appendChild(letter);
+        }
     }
 
     ready(function () {
@@ -154,6 +147,6 @@
         addHat();
         startSnow();
         // Loaded right after Script.js, so this runs after the site has picked its own random splash.
-        setSplash();
+        christmasifySplash();
     });
 })();

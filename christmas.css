@@ -117,9 +117,13 @@ html.xmas .xmas-hat {
 	}
 }
 
-/* ---------- the Christmas splash line under the logo ---------- */
-html.xmas .xmas-splash {
+/* ---------- the splash line under the logo, in candy-cane colours ---------- */
+html.xmas .xmas-red {
 	color: #ef4444;
+}
+
+html.xmas .xmas-green {
+	color: #22c55e;
 }
 
 /* ---------- people who asked their system for less motion get a still theme ---------- */
