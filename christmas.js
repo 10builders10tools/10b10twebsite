@@ -1,5 +1,6 @@
 /* Christmas theme (temporary). Turns on html.xmas, which christmas.css styles, and adds the falling
-   pixel snow, the string of lights, the Santa hat on the logo, and turns the splash line red and green.
+   pixel snow, the string of lights, the Santa hat on the logo, and swaps the splash line for its
+   Christmas version.
 
    It switches itself off after XMAS_END, so it can't be forgotten into February. To remove it early,
    delete the christmas.css and christmas.js lines from index.html. Nothing else depends on it. */
@@ -121,10 +122,10 @@
         first.appendChild(hat);
     }
 
-    // ---------- the site's own splash line, Christmas version, in candy-cane colours ----------
+    // ---------- the site's own splash line, Christmas version ----------
     // The site picks one of its own lines (Script.js). If there's a Christmas version of it below, that
-    // shows instead; any other line shows as it is. Either way its letters turn red and green. The
-    // originals are untouched and come back by themselves when the theme ends.
+    // shows instead, in the line's usual colour; any other line shows exactly as it is. The originals are
+    // untouched and come back by themselves when the theme ends.
     const XMAS_VERSIONS = new Map([
         ['a rubber room with a singular rat', 'a rubber room with a singular rat in a santa hat'],
         ['Im so lonely', 'Im so lonely this christmas'],
@@ -185,18 +186,10 @@
         const middle = Array.from(spans).slice(1, -1).map(sp => sp.textContent.trim()).join(' ');
         const text = XMAS_VERSIONS.get(middle) || middle;
 
+        if (text === middle) return; // no Christmas version: leave the site's line exactly as it is
         const line = document.createElement('span');
-        let n = 0;
-        for (const ch of text) {
-            if (ch.trim() === '') {
-                line.append(ch);
-                continue;
-            }
-            const letter = document.createElement('span');
-            letter.className = n++ % 2 === 0 ? 'xmas-red' : 'xmas-green';
-            letter.textContent = ch;
-            line.appendChild(letter);
-        }
+        line.style.color = spans[1].style.color; // the line's usual colour (gold for almost all of them)
+        line.textContent = text;
         el.textContent = '';
         el.append(first, ' ', line, document.createElement('br'), ' ', last);
     }
