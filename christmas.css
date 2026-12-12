@@ -1,0 +1,130 @@
+/* Christmas theme (temporary). Everything here is scoped to html.xmas, which christmas.js sets until
+   the date it ends, so this file does nothing on its own. Remove both lines from index.html to take
+   the theme down early. */
+
+/* ---------- falling pixel snow (the canvas christmas.js draws on) ---------- */
+html.xmas .xmas-snow {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 80; /* over the page, under the hotbar (100) */
+	pointer-events: none;
+}
+
+/* ---------- string of lights along the top ---------- */
+html.xmas .xmas-lights {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 22px;
+	z-index: 90;
+	display: flex;
+	gap: 30px;
+	padding-left: 14px;
+	overflow: hidden;
+	pointer-events: none;
+	/* the wire */
+	background: linear-gradient(#14532d, #14532d) 0 3px / 100% 2px no-repeat;
+}
+
+html.xmas .xmas-bulb {
+	position: relative;
+	flex: 0 0 auto;
+	width: 8px;
+	height: 11px;
+	margin-top: 6px;
+	animation: xmas-twinkle 1.6s steps(1) infinite;
+}
+
+/* the socket on top of each bulb */
+html.xmas .xmas-bulb::before {
+	content: '';
+	position: absolute;
+	left: 1px;
+	top: -3px;
+	width: 6px;
+	height: 3px;
+	background: #334155;
+}
+
+html.xmas .xmas-bulb.red   { background: #ef4444; box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.75); }
+html.xmas .xmas-bulb.green { background: #22c55e; box-shadow: 0 0 10px 2px rgba(34, 197, 94, 0.75); }
+html.xmas .xmas-bulb.gold  { background: #fbbf24; box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.75); }
+html.xmas .xmas-bulb.blue  { background: #3b82f6; box-shadow: 0 0 10px 2px rgba(59, 130, 246, 0.75); }
+
+@keyframes xmas-twinkle {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.35; box-shadow: none; }
+}
+
+/* ---------- snow piled on the menu buttons ---------- */
+html.xmas .mc-btn {
+	position: relative;
+}
+
+html.xmas .mc-btn::before {
+	content: '';
+	position: absolute;
+	left: -3px;
+	right: -3px;
+	top: -11px;
+	height: 10px;
+	pointer-events: none;
+	/* a flat layer of snow with two rows of uneven pixel lumps on top of it, like snow layers in game */
+	background:
+		linear-gradient(#f8fafc, #f8fafc) left bottom / 100% 5px no-repeat,
+		repeating-linear-gradient(90deg, #f8fafc 0 22px, transparent 22px 30px, #f8fafc 30px 41px, transparent 41px 47px, #f8fafc 47px 75px, transparent 75px 86px) left 3px / 100% 3px no-repeat,
+		repeating-linear-gradient(90deg, transparent 0 6px, #f8fafc 6px 14px, transparent 14px 52px, #f8fafc 52px 63px, transparent 63px 97px) left top / 100% 3px no-repeat;
+	filter: drop-shadow(0 2px 0 #94a3b8);
+}
+
+/* ---------- snow along the top of the hotbar ---------- */
+html.xmas .hotbar {
+	border-top-color: #e2e8f0;
+	background-image:
+		linear-gradient(#f8fafc, #f8fafc),
+		repeating-linear-gradient(90deg, #f8fafc 0 26px, transparent 26px 34px, #f8fafc 34px 49px, transparent 49px 61px);
+	background-size: 100% 3px, 100% 3px;
+	background-repeat: no-repeat;
+	background-position: left top, left 3px;
+}
+
+/* ---------- Santa hat on the logo ---------- */
+html.xmas .xmas-hat-host {
+	position: relative;
+	display: inline-block;
+}
+
+html.xmas .xmas-hat {
+	position: absolute;
+	left: -0.2em;
+	top: -0.5em;
+	width: 0.9em;
+	height: 0.79em;
+	pointer-events: none;
+	transform: rotate(-16deg);
+	image-rendering: pixelated;
+	filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14' shape-rendering='crispEdges'%3E%3Cg fill='%23dc2626'%3E%3Crect x='1' y='10' width='12' height='1'/%3E%3Crect x='2' y='9' width='11' height='1'/%3E%3Crect x='3' y='8' width='10' height='1'/%3E%3Crect x='4' y='7' width='9' height='1'/%3E%3Crect x='5' y='6' width='8' height='1'/%3E%3Crect x='6' y='5' width='8' height='1'/%3E%3Crect x='8' y='4' width='7' height='1'/%3E%3Crect x='10' y='3' width='5' height='1'/%3E%3Crect x='12' y='2' width='2' height='1'/%3E%3C/g%3E%3Cg fill='%23991b1b'%3E%3Crect x='11' y='5' width='2' height='6'/%3E%3Crect x='13' y='3' width='1' height='2'/%3E%3C/g%3E%3Crect x='0' y='11' width='14' height='2' fill='%23f8fafc'/%3E%3Crect x='0' y='13' width='14' height='1' fill='%23cbd5e1'/%3E%3Crect x='13' y='0' width='3' height='3' fill='%23f8fafc'/%3E%3Crect x='15' y='2' width='1' height='1' fill='%23cbd5e1'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}
+
+/* small screens put the logo near the top edge: make room for the hat under the lights */
+@media (max-width: 700px) {
+	html.xmas .title-screen {
+		padding-top: 2.75rem;
+	}
+}
+
+/* ---------- the Christmas splash line under the logo ---------- */
+html.xmas .xmas-splash {
+	color: #ef4444;
+}
+
+/* ---------- people who asked their system for less motion get a still theme ---------- */
+@media (prefers-reduced-motion: reduce) {
+	html.xmas .xmas-bulb {
+		animation: none;
+	}
+}
