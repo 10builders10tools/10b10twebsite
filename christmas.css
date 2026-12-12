@@ -59,12 +59,14 @@ html.xmas .xmas-bulb.blue  { background: #3b82f6; box-shadow: 0 0 10px 2px rgba(
 	50% { opacity: 0.35; box-shadow: none; }
 }
 
-/* ---------- snow piled on the menu buttons ---------- */
-html.xmas .mc-btn {
+/* ---------- snow on the menu buttons ----------
+   Normally the snow collects on the buttons as it falls (christmas.js draws it). Visitors whose device
+   asks for less motion get no falling snow, so they get this finished snow layer instead (xmas-still). */
+html.xmas.xmas-still .mc-btn {
 	position: relative;
 }
 
-html.xmas .mc-btn::before {
+html.xmas.xmas-still .mc-btn::before {
 	content: '';
 	position: absolute;
 	left: -3px;
@@ -80,8 +82,8 @@ html.xmas .mc-btn::before {
 	filter: drop-shadow(0 2px 0 #94a3b8);
 }
 
-/* ---------- snow along the top of the hotbar ---------- */
-html.xmas .hotbar {
+/* ---------- snow along the top of the hotbar (the finished layer, as above) ---------- */
+html.xmas.xmas-still .hotbar {
 	border-top-color: #e2e8f0;
 	background-image:
 		linear-gradient(#f8fafc, #f8fafc),

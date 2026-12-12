@@ -21,9 +21,23 @@
         else fn();
     }
 
-    // ---------- falling pixel snow ----------
+    // ---------- falling pixel snow that piles up on the buttons and the hotbar ----------
+    // Flakes land on the buttons (and the hotbar) they fall onto and stay there, so the snow on top
+    // starts as a few specks and builds into a lumpy layer over a few minutes. Each flake picks how many
+    // buttons it falls past (in front of them) before it lands, so every row of buttons gets its share
+    // instead of the top one catching it all. Each surface keeps a row of 3 px columns; a landing flake
+    // makes a small mound, and a column much taller than its neighbour slides a pixel over, so the
+    // snow spreads into lumps instead of spikes.
+    const COL = 3;           // column width, px
+    const LAYERS = 5;        // a flake falls past 0 to LAYERS-1 buttons before landing on the next
+    const MAX_BUTTON = 9;    // most snow a button holds, px
+    const MAX_HOTBAR = 8;
+
     function startSnow() {
-        if (reduceMotion) return;
+        if (reduceMotion) {
+            root.classList.add('xmas-still'); // no falling snow, so show the finished snow layer instead
+            return;
+        }
         const canvas = document.createElement('canvas');
         canvas.className = 'xmas-snow';
         canvas.setAttribute('aria-hidden', 'true');
@@ -31,6 +45,47 @@
         const ctx = canvas.getContext('2d');
         let flakes = [];
         let w = 0, h = 0, dpr = 1;
+
+        // surfaces snow can land on, and the snow on each
+        const piles = new WeakMap();
+        let targets = [];
+        function findTargets() {
+            const list = Array.from(document.querySelectorAll('.mc-btn')).map(el => ({ el: el, max: MAX_BUTTON, always: false }));
+            const hotbar = document.querySelector('.hotbar');
+            if (hotbar) list.push({ el: hotbar, max: MAX_HOTBAR, always: true });
+            targets = list;
+        }
+
+        function pileFor(el, width) {
+            const cols = Math.max(1, Math.ceil(width / COL));
+            let p = piles.get(el);
+            if (!p) {
+                p = new Array(cols).fill(0);
+                piles.set(el, p);
+            } else if (p.length !== cols) {
+                // the surface changed width (window resized): stretch the snow to fit
+                const old = p.slice();
+                p.length = cols;
+                for (let i = 0; i < cols; i++) p[i] = old[Math.min(old.length - 1, Math.floor(i * old.length / cols))] || 0;
+            }
+            return p;
+        }
+
+        function deposit(pile, c, amount, max) {
+            for (let k = 0; k < amount; k++) {
+                let i = c;
+                // a full or towering column passes the flake to its lower neighbour
+                for (let tries = 0; tries < 6; tries++) {
+                    const left = i > 0 ? pile[i - 1] : Infinity;
+                    const right = i < pile.length - 1 ? pile[i + 1] : Infinity;
+                    if (pile[i] < max && pile[i] <= Math.min(left, right) + 1) break;
+                    const next = left < right ? i - 1 : (right < left ? i + 1 : (Math.random() < 0.5 ? i - 1 : i + 1));
+                    if (next < 0 || next >= pile.length || pile[next] >= max) break;
+                    i = next;
+                }
+                if (pile[i] < max) pile[i]++;
+            }
+        }
 
         function makeFlake(anywhere) {
             const size = 2 + Math.floor(Math.random() * 3); // 2 to 4 px squares, like Minecraft particles
@@ -41,7 +96,8 @@
                 speed: 0.35 + Math.random() * 0.9 + size * 0.12,
                 sway: Math.random() * Math.PI * 2,
                 swaySpeed: 0.004 + Math.random() * 0.01,
-                alpha: 0.45 + Math.random() * 0.5
+                alpha: 0.45 + Math.random() * 0.5,
+                skip: Math.floor(Math.random() * LAYERS)
             };
         }
 
@@ -63,19 +119,67 @@
             if (!running) return;
             const step = Math.min(3, (now - last) / 16.7); // frames of 60 fps that passed, capped after a stall
             last = now;
+
+            // where each surface is right now (they move with scrolling and screen changes)
+            const live = [];
+            for (const t of targets) {
+                const r = t.el.getBoundingClientRect();
+                if (r.width === 0 || r.bottom < 0 || r.top > h + 20) continue;
+                live.push({ t: t, left: r.left, right: r.right, top: r.top, pile: pileFor(t.el, r.width) });
+            }
+
             ctx.clearRect(0, 0, w, h);
             ctx.fillStyle = '#ffffff';
             for (const f of flakes) {
+                const before = f.y + f.size;
                 f.sway += f.swaySpeed * step;
                 f.y += f.speed * step;
                 f.x += Math.sin(f.sway) * 0.35 * step;
-                if (f.y > h + 4) Object.assign(f, makeFlake(false));
+                const after = f.y + f.size;
+                const mid = f.x + f.size / 2;
+                let landed = false;
+                for (const s of live) {
+                    if (mid < s.left || mid >= s.right) continue;
+                    const c = Math.min(s.pile.length - 1, Math.floor((mid - s.left) / COL));
+                    const surface = s.top - s.pile[c];
+                    if (before < surface && after >= surface) { // crossed the top of the snow this frame
+                        if (f.skip > 0 && !s.t.always) {
+                            f.skip--; // falls past this one, in front of it
+                            continue;
+                        }
+                        // a small mound: two on its column, one on each of the two either side
+                        deposit(s.pile, c, 2, s.t.max);
+                        for (const d of [-2, -1, 1, 2]) {
+                            if (c + d >= 0 && c + d < s.pile.length) deposit(s.pile, c + d, 1, s.t.max);
+                        }
+                        landed = true;
+                        break;
+                    }
+                }
+                if (landed || f.y > h + 4) {
+                    Object.assign(f, makeFlake(false));
+                    continue;
+                }
                 if (f.x < -4) f.x = w + 2;
                 else if (f.x > w + 4) f.x = -2;
                 ctx.globalAlpha = f.alpha;
                 ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
             }
+
+            // the snow that has collected
             ctx.globalAlpha = 1;
+            ctx.fillStyle = '#f8fafc';
+            for (const s of live) {
+                const top = Math.round(s.top);
+                const left = Math.round(s.left);
+                for (let c = 0; c < s.pile.length; c++) {
+                    const ph = s.pile[c];
+                    if (ph <= 0) continue;
+                    const x = left + c * COL;
+                    const wcol = Math.min(COL, Math.round(s.right) - x);
+                    if (wcol > 0) ctx.fillRect(x, top - ph, wcol, ph);
+                }
+            }
             requestAnimationFrame(frame);
         }
 
@@ -91,6 +195,8 @@
         });
         window.addEventListener('resize', resize);
         resize();
+        findTargets();
+        setInterval(findTargets, 2000); // pick up buttons that appear later (account menu, other screens)
         requestAnimationFrame(frame);
     }
 
