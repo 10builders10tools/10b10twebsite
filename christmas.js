@@ -22,7 +22,7 @@
     }
 
     // ---------- falling pixel snow that piles up on the buttons and the hotbar ----------
-    // Flakes land on the buttons (and the hotbar) they fall onto and stay there, so the snow on top
+    // Flakes land on the buttons and boxes (and the hotbar) they fall onto and stay there, so the snow on top
     // starts as a few specks and builds into a lumpy layer over a few minutes. Each flake picks how many
     // buttons it falls past (in front of them) before it lands, so every row of buttons gets its share
     // instead of the top one catching it all. Each surface keeps a row of 3 px columns; a landing flake
@@ -49,8 +49,15 @@
         // surfaces snow can land on, and the snow on each
         const piles = new WeakMap();
         let targets = [];
+        // every box-like thing on the site: buttons, panels, server entries, news posts, the dupes
+        // inventory, stat boxes, gallery pictures, leaderboard rows, the IP bar
+        const SURFACES = '.mc-btn, .mc-panel, .server-entry, .inv-slots, .inv-details, .toast, .stat, '
+            + '.gallery-item, .board-row, .ip-bar';
         function findTargets() {
-            const list = Array.from(document.querySelectorAll('.mc-btn')).map(el => ({ el: el, max: MAX_BUTTON, always: false }));
+            // only what is on screen now (other screens are hidden), so the list stays short
+            const list = Array.from(document.querySelectorAll(SURFACES))
+                .filter(el => el.getClientRects().length > 0)
+                .map(el => ({ el: el, max: MAX_BUTTON, always: false }));
             const hotbar = document.querySelector('.hotbar');
             if (hotbar) list.push({ el: hotbar, max: MAX_HOTBAR, always: true });
             targets = list;
@@ -196,7 +203,8 @@
         window.addEventListener('resize', resize);
         resize();
         findTargets();
-        setInterval(findTargets, 2000); // pick up buttons that appear later (account menu, other screens)
+        setInterval(findTargets, 1000); // follow screen changes and boxes that appear later
+        document.addEventListener('click', () => setTimeout(findTargets, 50)); // a click usually switches screens
         requestAnimationFrame(frame);
     }
 
